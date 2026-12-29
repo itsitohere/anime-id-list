@@ -147,8 +147,23 @@ def apply_overrides(animes, overrides):
             fail(f"{label}: needs at least one of tvdb, tmdb, imdb")
 
         matches = [a for a in animes if any(a.get(f) == v for f, v in given.items())]
-        if len(matches) > 1:
-            fail(f"{label}: its IDs belong to {len(matches)} different shows in the list")
+        # Fribb sometimes lists one show twice, each with part of its IDs. Join those.
+        for field in ID_KEYS.values():
+            if len({a[field] for a in matches if a.get(field)}) > 1:
+                fail(f"{label}: its IDs belong to {len(matches)} different shows in the list")
+        for extra in matches[1:]:
+            for key, value in extra.items():
+                matches[0].setdefault(key, value)
+        gone = {id(extra) for extra in matches[1:]}
+        animes[:] = [a for a in animes if id(a) not in gone]
+        matches = matches[:1]
+
+        # A sequel left on the default season 1 would be mixed up with the first season.
+        shared = "tvdb" in entry and any(
+            a.get("tvdb_id") == entry["tvdb"] and a not in matches for a in animes
+        )
+        if kind == "tv" and shared and "season" not in entry:
+            fail(f"{label}: other entries use this tvdb show, so add its season number")
         if matches:
             item = matches[0]
         else:

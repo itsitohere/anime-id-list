@@ -37,7 +37,7 @@ Edit [`overrides.json`](overrides.json). Saving it rebuilds the list within a mi
 |---|---|
 | `mal`, `anilist`, `anidb`, `kitsu` | Which anime it is. At least one is needed. |
 | `tvdb`, `tmdb`, `imdb` | The IDs to set. At least one is needed. |
-| `season` | Its season number on TVDB and TMDB. A show with no season yet gets 1. |
+| `season` | Its season number on TVDB and TMDB. Needed for sequels. A new show gets 1. |
 | `offset` | Episodes that come before it in that season, for a second cour. |
 | `type` | `"movie"` for a film. Otherwise leave it out. |
 | `title` | A note for yourself. |
