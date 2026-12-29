@@ -2,10 +2,11 @@
 """Builds anime-list-full.json: Fribb's anime list with missing IDs filled in.
 
 Order of trust:
-  1. overrides.json   (yours, always wins)
-  2. Fribb's list     (never changed, only its blanks are filled)
+  1. Fribb's list     (never changed, only its blanks are filled)
+  2. overrides.json   (yours, used until Fribb's list has the show's IDs)
   3. Kitsu-IMDb list  (Kitsu ID -> IMDb ID)
   4. dins-mappings    (IMDb ID -> TVDB and TMDB IDs)
+  5. anime-offline-database (which show a new season belongs to, see sequels.py)
 
 Usage: build.py OUTPUT_FILE [--sources DIR]
 """
@@ -18,17 +19,20 @@ import sys
 import time
 import urllib.request
 
+import sequels
+
 RAW = "https://raw.githubusercontent.com/"
 SOURCES = {
     "fribb.json": RAW + "Fribb/anime-lists/refs/heads/master/anime-list-full.json",
     "kitsu.json": RAW + "TheBeastLT/stremio-kitsu-anime/master/static/data/imdb_mapping.json",
     "dins.csv": RAW + "0xConstant1/dins-mappings/main/tv_mappings.csv",
+    "aod.jsonl": "https://github.com/cedya77/anime-offline-database/releases/download/latest/anime-offline-database.jsonl",
 }
 HERE = os.path.dirname(os.path.abspath(__file__))
 ID_KEYS = {"mal": "mal_id", "anilist": "anilist_id", "anidb": "anidb_id", "kitsu": "kitsu_id"}
-OVERRIDE_KEYS = set(ID_KEYS) | {"title", "type", "tvdb", "tmdb", "imdb", "season", "offset"}
+OVERRIDE_KEYS = set(ID_KEYS) | {"title", "type", "tvdb", "tmdb", "imdb", "season", "offset", "replace"}
 # A download smaller than this is broken, not a real list.
-MIN_ENTRIES = {"fribb": 30000, "kitsu": 5000, "dins": 100000}
+MIN_ENTRIES = {"fribb": 30000, "kitsu": 5000, "dins": 100000, "aod": 30000}
 
 
 def fail(message):
@@ -122,6 +126,8 @@ def fill(animes, kitsu, dins):
 
 
 def apply_overrides(animes, overrides):
+    """Returns the titles of overrides that did nothing because Fribb's list has the IDs."""
+    unused = []
     if not isinstance(overrides, list):
         fail("overrides.json must be a list: [ {...}, {...} ]")
     for number, entry in enumerate(overrides, 1):
@@ -131,7 +137,9 @@ def apply_overrides(animes, overrides):
         unknown = set(entry) - OVERRIDE_KEYS
         if unknown:
             fail(f"{label}: unknown name {', '.join(sorted(unknown))}")
-        for key in set(entry) - {"title", "type", "imdb"}:
+        if not isinstance(entry.get("replace", False), bool):
+            fail(f"{label}: replace must be true or false, without quotes")
+        for key in set(entry) - {"title", "type", "imdb", "replace"}:
             if not is_whole(entry[key]) or entry[key] < 0:
                 fail(f"{label}: {key} must be a number without quotes")
         kind = entry.get("type", "tv")
@@ -164,6 +172,9 @@ def apply_overrides(animes, overrides):
         )
         if kind == "tv" and shared and "season" not in entry:
             fail(f"{label}: other entries use this tvdb show, so add its season number")
+        if matches and (matches[0].get("tvdb_id") or matches[0].get("themoviedb_id")) and not entry.get("replace"):
+            unused.append(entry.get("title") or str(given))
+            continue
         if matches:
             item = matches[0]
         else:
@@ -183,13 +194,13 @@ def apply_overrides(animes, overrides):
                 item["season"] = {k: entry.get("season", 1) for k in targets}
             if "offset" in entry:
                 item["episode_offset"] = {k: entry["offset"] for k in targets}
-    return len(overrides)
+    return unused
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("output")
-    parser.add_argument("--sources", help="read the three lists from this folder")
+    parser.add_argument("--sources", help="read the lists from this folder")
     parser.add_argument("--overrides", default=os.path.join(HERE, "overrides.json"))
     args = parser.parse_args()
 
@@ -199,7 +210,9 @@ def main():
     kitsu = {int(row["kitsu_id"]): row for row in rows if row.get("kitsu_id")}
     table = csv.DictReader(io.StringIO(load("dins.csv", args.sources)))
     dins = {row["imdb_id"]: row for row in table if row.get("imdb_id")}
-    for name, data in (("fribb", animes), ("kitsu", kitsu), ("dins", dins)):
+    # The first line describes the file; the rest hold one show each.
+    database = [json.loads(line) for line in load("aod.jsonl", args.sources).splitlines()[1:] if line]
+    for name, data in (("fribb", animes), ("kitsu", kitsu), ("dins", dins), ("aod", database)):
         check_size(name, data)
 
     try:
@@ -209,14 +222,24 @@ def main():
         fail(f"overrides.json has a typo at line {error.lineno}: {error.msg}")
 
     before = len(animes)
+    unused = apply_overrides(animes, overrides)
     filled = fill(animes, kitsu, dins)
-    corrected = apply_overrides(animes, overrides)
+    linked, skipped = sequels.link(animes, database)
+
+    folder = os.path.dirname(os.path.abspath(args.output))
+    with open(os.path.join(folder, "new-seasons.txt"), "w", encoding="utf-8") as handle:
+        for heading, rows in (
+            ("Linked to their show", linked),
+            ("Left alone", skipped),
+            ("Overrides no longer needed, because Fribb's list has the IDs now", unused),
+        ):
+            handle.write(f"{heading}:\n" + "".join(f"  {row}\n" for row in rows or ["none"]) + "\n")
 
     # One show per line keeps the file readable and searchable.
     lines = ",\n".join(json.dumps(a, ensure_ascii=False, separators=(",", ":")) for a in animes)
     with open(args.output, "w", encoding="utf-8") as handle:
         handle.write("[\n" + lines + "\n]\n")
-    print(f"{before} shows from Fribb, {filled} filled in, {corrected} overrides applied")
+    print(f"{before} shows from Fribb, {filled} filled in, {len(overrides) - len(unused)} overrides applied, {len(linked)} new seasons linked")
 
 
 if __name__ == "__main__":

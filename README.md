@@ -15,7 +15,12 @@ https://raw.githubusercontent.com/itsitohere/anime-id-list/list/anime-list-full.
 1. Start with Fribb's list. IDs it already has are never changed.
 2. For a TV show or web series with no TVDB, TMDB or IMDb ID, look up its Kitsu ID in the [Kitsu-IMDb list](https://github.com/TheBeastLT/stremio-kitsu-anime), then look up that IMDb ID in [dins-mappings](https://github.com/0xConstant1/dins-mappings).
 3. Skip anything uncertain, such as a later season that the lists number differently.
-4. Apply `overrides.json`, which always wins.
+4. For a new season that is airing or announced and still has no IDs, look up which shows it's related to in [anime-offline-database](https://github.com/cedya77/anime-offline-database). If one of them has the same name, use that show's IDs, so the new season opens the main show.
+5. Use `overrides.json` for shows Fribb's list has no TVDB or TMDB ID for.
+
+Everything here only fills gaps. Once Fribb's list has a show's IDs, those are used and the guess is dropped, including the season number.
+
+A new season gets the number after the last one. If that isn't clear, for example because TVDB counts the seasons differently, it gets 99. No real season has that number, so progress can't land on the wrong episode. [`new-seasons.txt`](https://github.com/itsitohere/anime-id-list/blob/list/new-seasons.txt) lists what was linked and what was left alone.
 
 ## Add or correct a show
 
@@ -39,6 +44,7 @@ Edit [`overrides.json`](overrides.json). Saving it rebuilds the list within a mi
 | `tvdb`, `tmdb`, `imdb` | The IDs to set. At least one is needed. |
 | `season` | Its season number on TVDB and TMDB. Needed for sequels. A new show gets 1. |
 | `offset` | Episodes that come before it in that season, for a second cour. |
+| `replace` | `true` to correct a wrong ID in Fribb's list. Without it, an override is ignored once Fribb's list has the show's IDs. |
 | `type` | `"movie"` for a film. Otherwise leave it out. |
 | `title` | A note for yourself. |
 
@@ -53,11 +59,11 @@ All the real work is theirs. This repo only joins their lists together.
 - [Fribb/anime-lists](https://github.com/Fribb/anime-lists): the list this is built on, and nearly everything in it
 - [TheBeastLT/stremio-kitsu-anime](https://github.com/TheBeastLT/stremio-kitsu-anime): matches Kitsu IDs to IMDb IDs
 - [0xConstant1/dins-mappings](https://github.com/0xConstant1/dins-mappings): matches IMDb IDs to TVDB and TMDB IDs
+- [anime-offline-database](https://github.com/cedya77/anime-offline-database), originally by [manami-project](https://github.com/manami-project/anime-offline-database): says which shows are related, and is also behind Fribb's list
 
 **Behind Fribb's list**
 
 - [Anime-Lists/anime-lists](https://github.com/Anime-Lists/anime-lists): AniDB matches kept up by volunteers
-- [anime-offline-database](https://github.com/cedya77/anime-offline-database), originally by [manami-project](https://github.com/manami-project/anime-offline-database)
 
 **Made for**
 
@@ -69,6 +75,6 @@ If your work is used here and you'd like something changed or removed, please [o
 
 ## License
 
-The list contains information from [Fribb/anime-lists](https://github.com/Fribb/anime-lists), which is made available under the [Open Database License (ODbL)](LICENSE). This is a changed version of that database, and it's shared under the same license.
+The list contains information from [Fribb/anime-lists](https://github.com/Fribb/anime-lists), and [anime-offline-database](https://github.com/cedya77/anime-offline-database), which are made available under the [Open Database License (ODbL)](LICENSE). This is a changed version of Fribb's list, and it's shared under the same license.
 
 The Kitsu to IMDb matches come from a project under the [Apache License 2.0](https://github.com/TheBeastLT/stremio-kitsu-anime/blob/master/LICENSE).

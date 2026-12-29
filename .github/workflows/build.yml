@@ -33,7 +33,7 @@ jobs:
         run: |
           cd out
           git init -q -b list
-          git add anime-list-full.json
+          git add anime-list-full.json new-seasons.txt
           new=$(git rev-parse :anime-list-full.json)
           old=$(gh api "repos/$GITHUB_REPOSITORY/git/trees/list" --jq '.tree[] | select(.path == "anime-list-full.json") | .sha' 2>/dev/null || true)
           if [ "$new" = "$old" ]; then
