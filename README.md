@@ -20,7 +20,7 @@ https://raw.githubusercontent.com/itsitohere/anime-id-list/list/anime-list-full.
 
 Everything here only fills gaps. Once Fribb's list has a show's IDs, those are used and the guess is dropped, including the season number.
 
-A new season gets the number after the last one. If that isn't clear, for example because TVDB counts the seasons differently, it gets 99. No real season has that number, so progress can't land on the wrong episode. [`new-seasons.txt`](https://github.com/itsitohere/anime-id-list/blob/list/new-seasons.txt) lists what was linked and what was left alone.
+A new season gets the number after the last one, or its place in the Kitsu-IMDb list. If that isn't clear, for example because TVDB counts the seasons differently, it gets 99. No real season has that number, so progress can't land on the wrong episode. [`new-seasons.txt`](https://github.com/itsitohere/anime-id-list/blob/list/new-seasons.txt) lists what was linked and what was left alone.
 
 ## Add or correct a show
 

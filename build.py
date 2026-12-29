@@ -224,7 +224,7 @@ def main():
     before = len(animes)
     unused = apply_overrides(animes, overrides)
     filled = fill(animes, kitsu, dins)
-    linked, skipped = sequels.link(animes, database)
+    linked, skipped = sequels.link(animes, database, kitsu)
 
     folder = os.path.dirname(os.path.abspath(args.output))
     with open(os.path.join(folder, "new-seasons.txt"), "w", encoding="utf-8") as handle:

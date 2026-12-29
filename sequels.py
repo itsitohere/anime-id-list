@@ -95,6 +95,28 @@ def next_season(tvdb, tmdb, animes):
     return UNKNOWN_SEASON
 
 
+def place(title, kind, row, tvdb, tmdb, imdb, animes):
+    """The season to use, and how many of that season's episodes come before it."""
+    season = next_season(tvdb, tmdb, animes)
+    if row and row.get("imdb_id") in (imdb or []) and isinstance(row.get("fromSeason"), int):
+        listed, first = row["fromSeason"], row.get("fromEpisode") or 1
+        if first == 1:
+            return (season if season == listed else UNKNOWN_SEASON), 0
+        # The Kitsu list knows it's a later part of a season, so use that if the show has that season.
+        # For web series (ONA), AIOMetadata would then stop recognising the earlier part's episodes.
+        for item in animes if kind == "TV" else []:
+            theirs = item.get("season") or {}
+            same = (not tvdb or (item.get("tvdb_id") == tvdb and theirs.get("tvdb") == listed)) and (
+                not tmdb or (show_ids(item)[1] == tmdb and theirs.get("tmdb") == listed)
+            )
+            if listed >= 1 and same:
+                return listed, first - 1
+        return UNKNOWN_SEASON, 0
+    if season_named(title) not in (None, season):
+        season = UNKNOWN_SEASON
+    return season, 0
+
+
 def site_ids(links):
     """The MyAnimeList, AniList, AniDB and Kitsu IDs in a list of links."""
     for address in links:
@@ -103,7 +125,7 @@ def site_ids(links):
                 yield field, int(address[len(site):])
 
 
-def link(animes, database):
+def link(animes, database, kitsu):
     """Fills the blanks. Returns a line of text for each new season linked or left alone."""
     known = {(field, item[field]): item for item in animes for field in SITES.values() if item.get(field)}
     titles = {}
@@ -133,9 +155,8 @@ def link(animes, database):
             skipped.append(f"{name}: {why}")
             continue
         tvdb, tmdb = shows.pop()
-        season = next_season(tvdb, tmdb, animes)
-        if season_named(record["title"]) not in (None, season):
-            season = UNKNOWN_SEASON
+        imdb = next((r["imdb_id"] for r in matches if r.get("imdb_id")), None)
+        season, offset = place(record["title"], item.get("type"), kitsu.get(item.get("kitsu_id")), tvdb, tmdb, imdb, animes)
         item["season"] = {}
         if tvdb:
             item["tvdb_id"] = tvdb
@@ -143,9 +164,12 @@ def link(animes, database):
         if tmdb:
             item["themoviedb_id"] = {"tv": tmdb}
             item["season"]["tmdb"] = season
-        imdb = next((r["imdb_id"] for r in matches if r.get("imdb_id")), None)
+        if offset:
+            item["episode_offset"] = {key: offset for key in item["season"]}
         if imdb:
             item["imdb_id"] = imdb
         label = "season not known yet" if season == UNKNOWN_SEASON else f"season {season}"
+        if offset:
+            label += f" from episode {offset + 1}"
         linked.append(f"{name}: {titles[id(matches[0])]}, TVDB {tvdb}, TMDB {tmdb}, {label}")
     return linked, skipped
