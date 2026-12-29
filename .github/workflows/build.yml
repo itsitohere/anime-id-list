@@ -1,0 +1,49 @@
+name: Build list
+
+on:
+  schedule:
+    - cron: "23 */4 * * *" # every 4 hours
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write # publish the finished list
+  actions: write # keep the schedule switched on
+
+concurrency:
+  group: build
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build
+        run: |
+          mkdir out
+          python3 build.py out/anime-list-full.json
+
+      # The "list" branch only ever holds the newest copy, so the repo stays small.
+      - name: Publish if changed
+        run: |
+          cd out
+          git init -q -b list
+          git add anime-list-full.json
+          new=$(git rev-parse :anime-list-full.json)
+          old=$(gh api "repos/$GITHUB_REPOSITORY/git/trees/list" --jq '.tree[] | select(.path == "anime-list-full.json") | .sha' 2>/dev/null || true)
+          if [ "$new" = "$old" ]; then
+            echo "No changes"
+            exit 0
+          fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Update list"
+          git push -q --force "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" list
+
+      # GitHub pauses schedules after 60 quiet days; this resets that timer.
+      - name: Keep the schedule on
+        if: github.event_name == 'schedule'
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/build.yml/enable"
