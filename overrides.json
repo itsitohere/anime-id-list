@@ -134,5 +134,14 @@
   {"title": "Shuumatsu no Walküre II Part 2", "mal": 55454, "imdb": "tt13676344", "season": 99, "tvdb": 393810, "tmdb": 114868},
   {"title": "Tiger & Bunny 2 Part 2", "mal": 52291, "imdb": "tt2061527", "season": 99, "tvdb": 246381, "tmdb": 39659},
   {"title": "Zhen Hun Jie 5th Season", "mal": 62958, "imdb": "tt11605032", "season": 5, "tvdb": 314088, "tmdb": 70923},
-  {"title": "Grotesqqque", "type": "movie", "mal": 59217, "tmdb": 1313587, "imdb": "tt35233952"}
+  {"title": "Grotesqqque", "type": "movie", "mal": 59217, "tmdb": 1313587, "imdb": "tt35233952"},
+  {"title": "Digimon Crest Azul", "mal": 64731, "tvdb": 486438, "tmdb": 345817, "imdb": "tt53529048", "season": 1},
+  {"title": "Eleceed", "mal": 61944, "tvdb": 465375, "tmdb": 295082, "imdb": "tt43731944", "season": 1},
+  {"title": "The Skull Dragon's Precious Daughter", "mal": 63601, "tvdb": 474938, "tmdb": 316692, "imdb": "tt48833276", "season": 1},
+  {"title": "The Greatest Magicmaster's Retirement Plan", "mal": 64379, "tvdb": 479070, "tmdb": 329003, "imdb": "tt48883525", "season": 1},
+  {"title": "Seven Sleeping Beauties", "mal": 64569, "tvdb": 480022, "tmdb": 327795, "imdb": "tt43652924", "season": 1},
+  {"title": "Nue's Exorcist", "mal": 65180, "tvdb": 483724, "tmdb": 338251, "imdb": "tt48967774", "season": 1},
+  {"title": "Everyone's Darling Has a Secret", "mal": 65080, "tvdb": 483171, "tmdb": 336718, "imdb": "tt48285345", "season": 1},
+  {"title": "Booty Royale", "mal": 65326, "tvdb": 486031, "imdb": "tt52959848", "season": 1},
+  {"title": "Mera x Death", "mal": 65078, "tvdb": 486194, "imdb": "tt53333343", "season": 1}
 ]
