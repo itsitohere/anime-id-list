@@ -20,7 +20,9 @@ https://raw.githubusercontent.com/itsitohere/anime-id-list/list/anime-list-full.
 
 Everything here only fills gaps. Once Fribb's list has a show's IDs, those are used and the guess is dropped, including the season number.
 
-A new season gets the number after the last one, or its place in the Kitsu-IMDb list. If that isn't clear, for example because TVDB counts the seasons differently, it gets 99. No real season has that number, so progress can't land on the wrong episode. [`new-seasons.txt`](https://github.com/itsitohere/anime-id-list/blob/list/new-seasons.txt) lists what was linked and what was left alone.
+A new season gets the number after the last one, or the number in its title. A "part 2" goes in the same season as the first part, after its last episode. TVDB and TMDB are worked out separately, because some shows are split differently there. For shows that aren't out yet this is a best guess, and it's replaced once Fribb's list has the show.
+
+Two placeholders can appear: season 99 when a number can't be worked out, and an episode offset of 500 for a second part while the first is still airing. [`new-seasons.txt`](https://github.com/itsitohere/anime-id-list/blob/list/new-seasons.txt) lists what was linked and what was left alone.
 
 ## Add or correct a show
 
@@ -42,8 +44,9 @@ Edit [`overrides.json`](overrides.json). Saving it rebuilds the list within a mi
 |---|---|
 | `mal`, `anilist`, `anidb`, `kitsu` | Which anime it is. At least one is needed. |
 | `tvdb`, `tmdb`, `imdb` | The IDs to set. At least one is needed. |
-| `season` | Its season number on TVDB and TMDB. Needed for sequels. A new show gets 1. |
+| `season` | Its season number. Needed for sequels. A new show gets 1. |
 | `offset` | Episodes that come before it in that season, for a second cour. |
+| `tmdb_season`, `tmdb_offset` | The same two for TMDB, if it counts the show differently from TVDB. |
 | `replace` | `true` to correct a wrong ID in Fribb's list. Without it, an override is ignored once Fribb's list has the show's IDs. |
 | `type` | `"movie"` for a film. Otherwise leave it out. |
 | `title` | A note for yourself. |

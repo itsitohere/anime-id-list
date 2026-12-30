@@ -6,6 +6,7 @@ season gets the same ones. Only shows that are airing or not out yet are looked 
 """
 import re
 import unicodedata
+from datetime import date
 
 LIST_SERIES = {"TV", "ONA", "OVA"}
 SITES = {
@@ -14,8 +15,12 @@ SITES = {
     "https://anidb.net/anime/": "anidb_id",
     "https://kitsu.app/anime/": "kitsu_id",
 }
-# Never a real season, so it can't match an episode of the wrong one.
+# Only for a season that can't be worked out. No real season has this number.
 UNKNOWN_SEASON = 99
+# Stands for "after the first half", while its number of episodes isn't known.
+LATER = 500
+# A second half starts at most this many seasons of the year after the first.
+SPLIT_GAP = 5
 
 ROMAN = ["", "i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix"]
 NUMBER = r"(?:[1-9]\d?|ii|iii|iv|v|vi|vii|viii|ix|first|second|third|fourth|fifth|sixth|final|last|new)"
@@ -73,48 +78,68 @@ def show_ids(item):
     return item.get("tvdb_id"), tmdb.get("tv") if isinstance(tmdb, dict) else None
 
 
-def next_season(tvdb, tmdb, animes):
-    """The season after the last, but only if the show has one entry per season."""
-    seasons = []
+def finished(record):
+    return record["status"] == "FINISHED" and record["episodes"]
+
+
+def quarter(record):
+    """When a show started, counted in seasons of the year, or None."""
+    when = record["animeSeason"]
+    names = ["WINTER", "SPRING", "SUMMER", "FALL"]
+    return when["year"] * 4 + names.index(when["season"]) if when.get("year") and when["season"] in names else None
+
+
+def follows_on(record, old):
+    """True if a "part 2" comes soon enough to be the same season's second half."""
+    before = quarter(old)
+    if before is None:
+        return True
+    start = quarter(record)
+    if start is None:
+        year = record["animeSeason"].get("year")
+        start = year * 4 if year else date.today().year * 4 + (date.today().month - 1) // 3
+    return start - before <= SPLIT_GAP
+
+
+def place(record, row, site, show, animes, records):
+    """A new season's number on one site, and how many of that season's episodes come before it."""
+    seasons = {}
     for item in animes:
-        if item.get("type") not in LIST_SERIES:
+        if item.get("type") not in LIST_SERIES or show_ids(item)[site == "tmdb"] != show:
             continue
-        theirs = show_ids(item)
-        if not ((tvdb and theirs[0] == tvdb) or (tmdb and theirs[1] == tmdb)):
-            continue
-        season = item.get("season") or {}
-        numbers = {season[k] for k in ("tvdb", "tmdb") if season.get(k) is not None}
-        if numbers == {0}:
-            continue
-        if len(numbers) > 1:
-            return UNKNOWN_SEASON
-        seasons.append(numbers.pop() if numbers else 1)
-    seasons.sort()
-    if seasons and seasons == list(range(1, len(seasons) + 1)):
-        return len(seasons) + 1
-    return UNKNOWN_SEASON
-
-
-def place(title, kind, row, tvdb, tmdb, imdb, animes):
-    """The season to use, and how many of that season's episodes come before it."""
-    season = next_season(tvdb, tmdb, animes)
-    if row and row.get("imdb_id") in (imdb or []) and isinstance(row.get("fromSeason"), int):
-        listed, first = row["fromSeason"], row.get("fromEpisode") or 1
-        if first == 1:
-            return (season if season == listed else UNKNOWN_SEASON), 0
-        # The Kitsu list knows it's a later part of a season, so use that if the show has that season.
-        # For web series (ONA), AIOMetadata would then stop recognising the earlier part's episodes.
-        for item in animes if kind == "TV" else []:
-            theirs = item.get("season") or {}
-            same = (not tvdb or (item.get("tvdb_id") == tvdb and theirs.get("tvdb") == listed)) and (
-                not tmdb or (show_ids(item)[1] == tmdb and theirs.get("tmdb") == listed)
-            )
-            if listed >= 1 and same:
-                return listed, first - 1
+        number = (item.get("season") or {}).get(site, 1)
+        if number and number != UNKNOWN_SEASON:
+            offset = (item.get("episode_offset") or {}).get(site) or 0
+            seasons.setdefault(number, []).append((offset, item))
+    if not seasons:
         return UNKNOWN_SEASON, 0
-    if season_named(title) not in (None, season):
-        season = UNKNOWN_SEASON
-    return season, 0
+    last = max(seasons)
+    offset, newest = max(seasons[last], key=lambda pair: pair[0])
+    old = records.get(id(newest))
+    # A second half starts after the first. Until that one is over its length isn't known,
+    # so the number is set too high, which leaves the first half its episodes.
+    after = offset + old["episodes"] if old and finished(old) else LATER
+
+    # The Kitsu list knows when a "season 2" really continues season 1.
+    listed, first = (row or {}).get("fromSeason"), (row or {}).get("fromEpisode") or 1
+    if listed == last and first > 1:
+        return last, first - 1
+
+    named = season_named(record["title"])
+    if named == 0:
+        return (last, after) if not old or follows_on(record, old) else (last + 1, 0)
+    # Some sites keep every season in one, so the next one goes there too.
+    titles = [(season_named(records[id(item)]["title"]) or 0) for _, item in seasons[last] if id(item) in records]
+    if offset and max(titles, default=0) > last:
+        return last, after
+    if named == last:
+        return last, after
+    if named and named < last:
+        # "Nian Fan 2" after a "Nian Fan" that was season 3: the number counts from that one.
+        if old and season_named(old["title"]) is None and base(old["title"]) == base(record["title"]):
+            return last + named - 1, 0
+        return UNKNOWN_SEASON, 0
+    return named or last + 1, 0
 
 
 def site_ids(links):
@@ -125,14 +150,23 @@ def site_ids(links):
                 yield field, int(address[len(site):])
 
 
+def describe(season, offset):
+    if season == UNKNOWN_SEASON:
+        return "season not known yet"
+    if offset == LATER:
+        return f"season {season}, after the first part"
+    return f"season {season}" + (f" from episode {offset + 1}" if offset else "")
+
+
 def link(animes, database, kitsu):
     """Fills the blanks. Returns a line of text for each new season linked or left alone."""
     known = {(field, item[field]): item for item in animes for field in SITES.values() if item.get(field)}
-    titles = {}
+    records = {}
     for record in database:
         for key in site_ids(record["sources"]):
             if key in known:
-                titles.setdefault(id(known[key]), record["title"])
+                records.setdefault(id(known[key]), record)
+    titles = {key: record["title"] for key, record in records.items()}
 
     linked, skipped = [], []
     news = [r for r in database if r["type"] in ("TV", "ONA") and r["status"] in ("UPCOMING", "ONGOING")]
@@ -156,20 +190,22 @@ def link(animes, database, kitsu):
             continue
         tvdb, tmdb = shows.pop()
         imdb = next((r["imdb_id"] for r in matches if r.get("imdb_id")), None)
-        season, offset = place(record["title"], item.get("type"), kitsu.get(item.get("kitsu_id")), tvdb, tmdb, imdb, animes)
-        item["season"] = {}
+        row = kitsu.get(item.get("kitsu_id")) or {}
+        if row.get("imdb_id") not in (imdb or []):
+            row = None
+        placed = {site: place(record, row, site, show, animes, records)
+                  for site, show in (("tvdb", tvdb), ("tmdb", tmdb)) if show}
         if tvdb:
             item["tvdb_id"] = tvdb
-            item["season"]["tvdb"] = season
         if tmdb:
             item["themoviedb_id"] = {"tv": tmdb}
-            item["season"]["tmdb"] = season
-        if offset:
-            item["episode_offset"] = {key: offset for key in item["season"]}
+        item["season"] = {site: season for site, (season, _) in placed.items()}
+        offsets = {site: offset for site, (_, offset) in placed.items() if offset}
+        if offsets:
+            item["episode_offset"] = offsets
         if imdb:
             item["imdb_id"] = imdb
-        label = "season not known yet" if season == UNKNOWN_SEASON else f"season {season}"
-        if offset:
-            label += f" from episode {offset + 1}"
-        linked.append(f"{name}: {titles[id(matches[0])]}, TVDB {tvdb}, TMDB {tmdb}, {label}")
+        labels = [f"{site.upper()} {show} {describe(*placed[site])}"
+                  for site, show in (("tvdb", tvdb), ("tmdb", tmdb)) if show]
+        linked.append(f"{name}: {titles[id(matches[0])]}, {', '.join(labels)}")
     return linked, skipped

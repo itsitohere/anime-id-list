@@ -30,7 +30,7 @@ SOURCES = {
 }
 HERE = os.path.dirname(os.path.abspath(__file__))
 ID_KEYS = {"mal": "mal_id", "anilist": "anilist_id", "anidb": "anidb_id", "kitsu": "kitsu_id"}
-OVERRIDE_KEYS = set(ID_KEYS) | {"title", "type", "tvdb", "tmdb", "imdb", "season", "offset", "replace"}
+OVERRIDE_KEYS = set(ID_KEYS) | {"title", "type", "tvdb", "tmdb", "imdb", "season", "offset", "tmdb_season", "tmdb_offset", "replace"}
 # A download smaller than this is broken, not a real list.
 MIN_ENTRIES = {"fribb": 30000, "kitsu": 5000, "dins": 100000, "aod": 30000}
 
@@ -194,6 +194,11 @@ def apply_overrides(animes, overrides):
                 item["season"] = {k: entry.get("season", 1) for k in targets}
             if "offset" in entry:
                 item["episode_offset"] = {k: entry["offset"] for k in targets}
+            # TMDB sometimes numbers a show differently.
+            if "tmdb" in targets and "tmdb_season" in entry:
+                item["season"]["tmdb"] = entry["tmdb_season"]
+            if "tmdb" in targets and "tmdb_offset" in entry:
+                item.setdefault("episode_offset", {})["tmdb"] = entry["tmdb_offset"]
     return unused
 
 
