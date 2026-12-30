@@ -1,8 +1,16 @@
 # anime-id-list
 
-> **A personal test.** I made this for my own AIOMetadata setup, with [Claude](https://claude.ai) writing the code and this README. It isn't an official part of any project below, and it could break, change or disappear at any time. If you need a dependable list, use [Fribb's original](https://github.com/Fribb/anime-lists).
+[Fribb's anime list](https://github.com/Fribb/anime-lists), but with some of the missing TVDB, TMDB and IMDb IDs filled in. That's it, that's the repo.
 
-This is [Fribb's anime list](https://github.com/Fribb/anime-lists) with some missing TVDB, TMDB and IMDb IDs filled in. It rebuilds every 4 hours and keeps the same format, so AIOMetadata can use it in place of Fribb's.
+It's a personal thing for my own AIOMetadata setup. Other people did the actual work, [Claude](https://claude.ai) wrote the code (and this README), and I mostly just complained about stuff not loading right. It could break, change or vanish whenever, so if you need something dependable, use [Fribb's](https://github.com/Fribb/anime-lists).
+
+## Why does this exist?
+
+I use [AIOMetadata](https://github.com/cedya77/aiometadata), and some anime kept opening wrong. I'd click on something from my AniList catalog, like Spirit Circle, and get a bare-bones page instead of the proper one.
+
+AIOMetadata needs to know a show's TVDB, TMDB or IMDb ID to load the good page, and it mostly gets those from Fribb's list. Brand new or just announced anime often aren't matched up there yet, which is fair, since a lot of that matching is done by volunteers. Eventually they get added and it fixes itself, but I'm impatient and it was annoying me.
+
+So this takes Fribb's list, fills in what it can, and gets out of the way once Fribb's has the show. If you stumbled in here with the same problem, feel free to use it, just know it's made around what I watch.
 
 The list:
 
@@ -10,23 +18,25 @@ The list:
 https://raw.githubusercontent.com/itsitohere/anime-id-list/list/anime-list-full.json
 ```
 
-## How the gaps are filled
+It's the same format as Fribb's and rebuilds every 4 hours. AIOMetadata has no setting for swapping the list, so I change the URL in its code when the container starts.
 
-1. Start with Fribb's list. IDs it already has are never changed.
-2. For a TV show or web series with no TVDB, TMDB or IMDb ID, look up its Kitsu ID in the [Kitsu-IMDb list](https://github.com/TheBeastLT/stremio-kitsu-anime), then look up that IMDb ID in [dins-mappings](https://github.com/0xConstant1/dins-mappings).
-3. Skip anything uncertain, such as a later season that the lists number differently.
-4. For a new season that is airing or announced and still has no IDs, look up which shows it's related to in [anime-offline-database](https://github.com/cedya77/anime-offline-database). If one of them has the same name, use that show's IDs, so the new season opens the main show.
-5. Use `overrides.json` for shows Fribb's list has no TVDB or TMDB ID for.
+## How it fills the gaps
 
-Everything here only fills gaps. Once Fribb's list has a show's IDs, those are used and the guess is dropped, including the season number.
+1. Start with Fribb's list. IDs it already has stay as they are, unless I've forced a fix with `replace` (see below).
+2. If a TV show or web series has no TVDB, TMDB or IMDb ID, take its Kitsu ID, find the IMDb ID in the [Kitsu-IMDb list](https://github.com/TheBeastLT/stremio-kitsu-anime), then use that to find the rest in [dins-mappings](https://github.com/0xConstant1/dins-mappings).
+3. If it looks iffy, skip it. For example, a later season that the lists number differently.
+4. If it's a new season that's airing or announced and still has nothing, check [anime-offline-database](https://github.com/cedya77/anime-offline-database) for related shows. If one has the same name, use its IDs, so the new season opens the main show.
+5. Anything still missing that I care about goes in `overrides.json` by hand.
 
-A new season gets the number after the last one, or the number in its title. A "part 2" goes in the same season as the first part, after its last episode. TVDB and TMDB are worked out separately, because some shows are split differently there. For shows that aren't out yet this is a best guess, and it's replaced once Fribb's list has the show.
+Once Fribb's list has a show's IDs, those win and the guess gets dropped, season number included.
 
-Two placeholders can appear: season 99 when a number can't be worked out, and an episode offset of 500 for a second part while the first is still airing. [`new-seasons.txt`](https://github.com/itsitohere/anime-id-list/blob/list/new-seasons.txt) lists what was linked and what was left alone.
+**About season numbers:** a new season gets the number in its title, or the one after the last season. A "part 2" goes in the same season as part 1, after its last episode. TVDB and TMDB are worked out separately, because they don't always split shows the same way. For stuff that isn't out yet, it's a best guess.
 
-## Add or correct a show
+If you see season 99, it couldn't work out the number. An episode offset of 500 means it's a second part and the first is still airing. [`new-seasons.txt`](https://github.com/itsitohere/anime-id-list/blob/list/new-seasons.txt) shows what got linked and what got left alone.
 
-Edit [`overrides.json`](overrides.json). Saving it rebuilds the list within a minute or two.
+## Adding or fixing a show
+
+Mostly a note to self. Edit [`overrides.json`](overrides.json) and the list rebuilds in a minute or two.
 
 ```json
 [
@@ -51,11 +61,11 @@ Edit [`overrides.json`](overrides.json). Saving it rebuilds the list within a mi
 | `type` | `"movie"` for a film. Otherwise leave it out. |
 | `title` | A note for yourself. |
 
-Put a comma between shows, but not after the last one. If there's a mistake, the build fails with a message saying where, and the last good list stays up.
+Comma between shows, but not after the last one. If I mess it up, the build fails and says where, and the last good list stays up.
 
 ## Credits
 
-All the real work is theirs. This repo only joins their lists together.
+All the real work is theirs, this just glues their lists together.
 
 **Used directly**
 
@@ -72,9 +82,9 @@ All the real work is theirs. This repo only joins their lists together.
 
 - [cedya77/aiometadata](https://github.com/cedya77/aiometadata): the addon that reads this list
 
-The IDs point to entries on MyAnimeList, AniList, AniDB, Kitsu, TheTVDB, TMDB, IMDb and other sites. None of them endorse this repo.
+The IDs point to entries on MyAnimeList, AniList, AniDB, Kitsu, TheTVDB, TMDB, IMDb and other sites. None of them have anything to do with this repo.
 
-If your work is used here and you'd like something changed or removed, please [open an issue](https://github.com/itsitohere/anime-id-list/issues).
+If your work is in here and you want something changed or removed, just [open an issue](https://github.com/itsitohere/anime-id-list/issues).
 
 ## License
 
