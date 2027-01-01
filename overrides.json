@@ -154,5 +154,7 @@
   {"title": "The Fake Alchemist", "mal": 64419, "anilist": 213316, "tvdb": 479368, "tmdb": 325800},
   {"title": "Rebuild World", "mal": 55843, "anilist": 166686, "tvdb": 436825, "tmdb": 229902, "imdb": "tt32509150"},
   {"title": "Maiden Blood", "mal": 64844, "anilist": 215791, "tvdb": 481702, "tmdb": 332661},
-  {"title": "Death March to the Parallel World Rhapsody (sequel)", "anilist": 184376, "season": 2, "tvdb": 336404, "tmdb": 76122, "imdb": "tt7712706"}
+  {"title": "Death March to the Parallel World Rhapsody (sequel)", "anilist": 184376, "season": 2, "tvdb": 336404, "tmdb": 76122, "imdb": "tt7712706"},
+  {"title": "Ore to Yu nii!", "mal": 61282, "anilist": 188546, "tvdb": 473179, "tmdb": 336542},
+  {"title": "Latna Saga: Survival of a Sword King", "type": "tv", "mal": 60214, "anilist": 163790, "tvdb": 456107, "tmdb": 281165}
 ]
